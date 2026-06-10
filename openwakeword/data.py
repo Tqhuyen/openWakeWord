@@ -29,9 +29,17 @@ import torch
 import audiomentations
 import torch_audiomentations
 from numpy.lib.format import open_memmap
+import torchaudio
+
+# Compatibility shim for torchaudio >= 2.1, which removed set_audio_backend.
+# SpeechBrain 0.5.x calls it at import time; on Python 3.12 we must use a
+# modern torchaudio (no torch/torchaudio 2.0.x wheels exist for 3.12), so we
+# restore the symbol as a no-op before importing speechbrain.
+if not hasattr(torchaudio, "set_audio_backend"):
+    torchaudio.set_audio_backend = lambda *args, **kwargs: None
+
 from speechbrain.dataio.dataio import read_audio
 from speechbrain.processing.signal_processing import reverberate
-import torchaudio
 import mutagen
 import acoustics
 

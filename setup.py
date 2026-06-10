@@ -52,11 +52,15 @@ setuptools.setup(
                     'types-requests>=2.0,<3'
                 ],
         'full': [
+                    # numpy<2 is required: speechbrain 0.5.x, acoustics, audiomentations
+                    # and datasets in the versions below all break under numpy 2.x.
+                    'numpy>=1.26,<2',
                     'mutagen>=1.46.0,<2',
                     'torch>=1.13.1,<3',
-                    'torchaudio>=0.13.1,<1',
+                    'torchaudio>=0.13.1,<3',
+                    'soundfile>=0.12,<1',
                     'torchinfo>=1.8.0,<2',
-                    'torchmetrics>=0.11.4,<1',
+                    'torchmetrics>=0.11.4,<2',
                     'speechbrain>=0.5.14,<1',
                     'audiomentations>=0.30.0,<1',
                     'torch-audiomentations>=0.11.0,<1',
@@ -67,11 +71,14 @@ setuptools.setup(
                     'pytest-mypy>=0.10.0,<1',
                     'acoustics>=0.2.6,<1',
                     'pyyaml>=6.0,<7',
-                    'tensorflow-cpu==2.8.1',
-                    'tensorflow_probability==0.16.0',
-                    'protobuf>=3.20,<4',
-                    'onnx_tf==1.10.0',
-                    'onnx==1.14.0',
+                    # TFLite export stack for Python 3.12 (replaces tensorflow 2.8.1 +
+                    # onnx_tf, which have no cp312 wheels). onnx2tf does ONNX -> TF
+                    # SavedModel -> TFLite and needs TF >= 2.16 with a matching tf-keras.
+                    'tensorflow-cpu>=2.16,<2.20',
+                    'tf-keras>=2.16,<2.20',
+                    'onnx2tf>=1.20',
+                    'protobuf>=3.20',
+                    'onnx>=1.16,<2',
                     'pronouncing>=0.2.0,<1',
                     'datasets>=2.14.4,<3',
                     'deep-phonemizer==0.0.19'

@@ -572,23 +572,34 @@ class Model(nn.Module):
 
 # Separate function to convert onnx models to tflite format
 def convert_onnx_to_tflite(onnx_model_path, output_path):
-    """Converts an ONNX version of an openwakeword model to the Tensorflow tflite format."""
+    """Converts an ONNX version of an openwakeword model to the Tensorflow tflite format.
+
+    Uses onnx2tf (ONNX -> TF SavedModel -> TFLite), which works on Python 3.12 with
+    TensorFlow >= 2.16. This replaces the abandoned onnx_tf package, which was pinned to
+    old TensorFlow versions without Python 3.12 wheels.
+    """
     # imports
-    import onnx
-    from onnx_tf.backend import prepare
-    import tensorflow as tf
+    import glob
+    import shutil
+    import onnx2tf
 
-    # Convert to tflite from onnx model
-    onnx_model = onnx.load(onnx_model_path)
-    tf_rep = prepare(onnx_model, device="CPU")
+    # Convert to tflite from onnx model. onnx2tf writes a SavedModel plus one or more
+    # *.tflite files (typically a *_float32.tflite) into the output folder.
     with tempfile.TemporaryDirectory() as tmp_dir:
-        tf_rep.export_graph(os.path.join(tmp_dir, "tf_model"))
-        converter = tf.lite.TFLiteConverter.from_saved_model(os.path.join(tmp_dir, "tf_model"))
-        tflite_model = converter.convert()
+        onnx2tf.convert(
+            input_onnx_file_path=onnx_model_path,
+            output_folder_path=tmp_dir,
+            copy_onnx_input_output_names_to_tflite=True,
+            non_verbose=True,
+        )
 
-        logging.info(f"####\nSaving tflite mode to '{output_path}'")
-        with open(output_path, 'wb') as f:
-            f.write(tflite_model)
+        produced = (sorted(glob.glob(os.path.join(tmp_dir, "*_float32.tflite")))
+                    or sorted(glob.glob(os.path.join(tmp_dir, "*.tflite"))))
+        if not produced:
+            raise RuntimeError(f"onnx2tf did not produce a .tflite file in '{tmp_dir}'")
+
+        logging.info(f"####\nSaving tflite model to '{output_path}'")
+        shutil.copy(produced[0], output_path)
 
     return None
 
